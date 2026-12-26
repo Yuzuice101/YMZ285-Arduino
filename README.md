@@ -7,7 +7,6 @@ This is an independent project, not an official Yamaha library.
 日本語: Yamaha YMZ285-Dをテストモードで直接制御するArduinoライブラリ。
 内蔵シーケンサではなく3チャンネルのSSG音源として使用します。
 
-![YMZ285-D experimental setup](images/hardware.jpg)
 ## Features / 機能
 
 - Three independent square-wave tone channels / 3音同時発音
@@ -16,6 +15,17 @@ This is an independent project, not an official Yamaha library.
 - Direct SSG register writes (R0–R13) and cached values
 - MIDI note and velocity helpers (not a MIDI receiver or SMF parser)
 - Four Arduino examples, with host-side mock tests
+
+## Hardware overview / 実機構成
+
+<p align="center">
+  <img src="images/hardware.jpg" width="650" alt="YMZ285-D hardware">
+</p>
+
+Experimental setup using Arduino Nano R4 and Yamaha YMZ285-D.
+
+Arduino Nano R4とYMZ285-Dを使用した実験回路。
+外部マスタークロック4.1943 MHzで動作しています。
 
 ## Hardware / 接続
 
