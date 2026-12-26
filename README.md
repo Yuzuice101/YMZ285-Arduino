@@ -1,4 +1,8 @@
 # YMZ285-Arduino
+![License](https://img.shields.io/badge/License-MIT-green)
+![Version](https://img.shields.io/badge/Version-0.1.0-blue)
+![Arduino](https://img.shields.io/badge/Arduino-Nano_R4-00979D)
+![Status](https://img.shields.io/badge/Status-Experimental-yellow)
 
 Experimental Arduino library for directly controlling the Yamaha YMZ285-D SSG in test mode.
 Tested for sound output on Arduino Nano R4 with an external 4.1943 MHz clock.
