@@ -11,6 +11,8 @@ This is an independent project, not an official Yamaha library.
 日本語: Yamaha YMZ285-Dをテストモードで直接制御するArduinoライブラリ。
 内蔵シーケンサではなく3チャンネルのSSG音源として使用します。
 
+https://youtu.be/1WGJ7Z4tUnY
+
 ## Features / 機能
 
 - Three independent square-wave tone channels / 3音同時発音
