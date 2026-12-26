@@ -62,24 +62,268 @@ before powering the device. Do not drive a speaker directly from SO.
 4. Select Arduino Nano R4 and upload. The test plays 440 Hz for four seconds,
    then mutes for two seconds. Reduce the audio-interface gain before tests.
 
-## Quick start / 使用例
+
+## Usage / 使用方法
+
+### Initialization / 初期化
 
 ```cpp
 #include <YMZ285.h>
+
 YMZ285 psg;
+
 void setup() {
-  if (!psg.begin()) return;
-  psg.noteOn(0, 60, 95);
-  psg.noteOn(1, 64, 85);
-  psg.noteOn(2, 67, 85);
-  delay(3000);
-  psg.allNotesOff();
+  psg.begin();
 }
-void loop() {}
+
+void loop() {
+}
 ```
 
-Change wiring or clock frequency via `YMZ285::Config` before calling
-`begin()`. See [Japanese API reference](docs/API_ja.md).
+Initialize the YMZ285 using the default configuration.
+
+標準のピン配置とマスタークロック設定でYMZ285を初期化します。
+
+### Channel Assignment / チャンネル指定
+
+| Channel | Number | Bit Mask |
+|---|---:|---|
+| A | 0 | `0b001` |
+| B | 1 | `0b010` |
+| C | 2 | `0b100` |
+
+### Basic Tone / 基本的な発音
+
+```cpp
+psg.setFrequency(0, 440);
+psg.setMixer(0b001, 0b000);
+psg.setVolume(0, 12);
+
+delay(1000);
+
+psg.setVolume(0, 0);
+```
+
+Generate a 440 Hz square wave on channel A.
+
+チャンネルAから440Hzの矩形波を1秒間出力します。
+
+### Volume Control / 音量制御
+
+```cpp
+psg.setVolume(0, 15); // Maximum
+psg.setVolume(0, 8);  // Volume level 8
+psg.setVolume(0, 0);  // Mute
+```
+
+Each channel has 16 fixed volume levels (0–15).
+
+各チャンネルの音量を0～15の16段階で設定できます。
+
+### Three-channel Chord / 3和音
+
+```cpp
+psg.setFrequency(0, 262);
+psg.setFrequency(1, 330);
+psg.setFrequency(2, 392);
+
+psg.setMixer(0b111, 0b000);
+
+psg.setVolume(0, 10);
+psg.setVolume(1, 10);
+psg.setVolume(2, 10);
+
+delay(2000);
+
+psg.muteAll();
+```
+
+Generate three independent tones simultaneously.
+
+3チャンネルを使用してド・ミ・ソの和音を演奏します。
+
+### Mixer Control / ミキサー制御
+
+```cpp
+psg.setMixer(0b001, 0b000); // Tone A
+psg.setMixer(0b011, 0b000); // Tone A + B
+psg.setMixer(0b111, 0b000); // All tones
+psg.setMixer(0b000, 0b001); // Noise A
+psg.setMixer(0b000, 0b000); // Disable tone and noise
+```
+
+The first argument selects tone channels.
+The second argument selects noise channels.
+
+第1引数でトーン、第2引数でノイズを有効にするチャンネルを指定します。
+確実に消音するには `muteAll()` を使用してください。
+
+### Noise Generator / ノイズ生成
+
+```cpp
+psg.muteAll();
+
+psg.setNoise(16);
+psg.setMixer(0b000, 0b001);
+psg.setVolume(0, 12);
+
+delay(500);
+
+psg.muteAll();
+```
+
+The noise period can be configured from 0 to 31.
+
+The noise generator is shared by all three channels.
+The behavior of period 0 has not been fully verified.
+
+ノイズ周期は0～31で設定できます。
+ノイズジェネレータは全チャンネルで共通です。
+周期0の詳細な動作は未検証です。
+
+### Hardware Envelope / エンベロープ
+
+```cpp
+psg.muteAll();
+
+psg.setFrequency(0, 440);
+psg.setMixer(0b001, 0b000);
+psg.enableEnvelope(0);
+psg.setEnvelope(65535, 0x09);
+
+delay(10000);
+
+psg.muteAll();
+```
+
+Apply a hardware decay envelope to channel A.
+
+Envelope shape `0x09` has been tested on hardware.
+Other envelope shapes remain experimental.
+
+チャンネルAにハードウェアエンベロープを適用します。
+減衰形状0x09は実機確認済みです。
+
+### MIDI Note Control / MIDIノート制御
+
+```cpp
+psg.noteOn(0, 60, 100);
+psg.noteOn(1, 64, 100);
+psg.noteOn(2, 67, 100);
+
+delay(2000);
+
+psg.allNotesOff();
+```
+
+| Parameter | Range |
+|---|---|
+| Channel | 0–2 |
+| MIDI Note | 0–127 |
+| Velocity | 0–127 |
+
+Velocity 0 is treated as Note Off.
+
+Notes outside the achievable frequency range are rejected.
+
+MIDIノート番号とベロシティを使用して発音できます。
+入力クロックとトーン周期によって発音可能な音域が決まります。
+
+This library provides MIDI note helpers, not a MIDI receiver or MIDI file parser.
+
+### Custom Configuration / カスタム設定
+
+```cpp
+#include <YMZ285.h>
+
+YMZ285::Config makeConfig() {
+  YMZ285::Config c;
+
+  // Master clock frequency
+  c.clockHz = 4194300UL;
+
+  // Control pins
+  c.resetPin = 12;
+  c.wePin = 11;
+  c.addressPin = 10;
+
+  // Data bus pins (D0-D7)
+  c.dataPins[0] = 9;
+  c.dataPins[1] = 8;
+  c.dataPins[2] = 7;
+  c.dataPins[3] = 6;
+  c.dataPins[4] = 5;
+  c.dataPins[5] = 4;
+  c.dataPins[6] = 3;
+  c.dataPins[7] = 2;
+
+  // Bus timing (microseconds)
+  c.busWaitUs = 20;
+
+  return c;
+}
+
+YMZ285 psg(makeConfig());
+
+void setup() {
+  psg.begin();
+}
+
+void loop() {
+}
+```
+
+Pin assignments, master clock frequency and bus timing can be customized without modifying the library.
+
+ピン配置、マスタークロック周波数、書き込み待機時間を変更できます。
+
+The external master clock must be supplied separately.
+Changing `clockHz` only changes the frequency calculation.
+
+### Direct Register Access / レジスタ直接操作
+
+```cpp
+psg.writeRegister(0x07, 0x3E);
+psg.writeRegister(0x00, 0x00);
+psg.writeRegister(0x01, 0x01);
+psg.writeRegister(0x08, 0x0C);
+```
+
+Direct access to SSG registers R0–R13 is supported.
+Reserved bits are masked by the library.
+
+SSGレジスタを直接操作することもできます。
+
+## API Reference / API一覧
+
+| Function | Description |
+|---|---|
+| `begin()` | Initialize the device |
+| `reset()` | Reset and initialize SSG registers |
+| `writeRegister(reg, value)` | Write an SSG register |
+| `cachedRegister(reg, value)` | Get a cached register value |
+| `setPeriod(ch, period)` | Set tone period |
+| `setFrequency(ch, hz)` | Set tone frequency |
+| `setVolume(ch, volume)` | Set channel volume |
+| `setMixer(toneMask, noiseMask)` | Configure the mixer |
+| `setNoise(period)` | Set noise period |
+| `setEnvelope(period, shape)` | Configure hardware envelope |
+| `enableEnvelope(ch)` | Enable envelope on a channel |
+| `triggerEnvelope(shape)` | Restart hardware envelope |
+| `noteOn(ch, note, velocity)` | Play a MIDI note |
+| `noteOff(ch)` | Stop a channel |
+| `allNotesOff()` | Stop all channels |
+| `muteAll()` | Mute all channels and disable mixer |
+
+All operation examples assume that `psg.begin()` has completed successfully.
+
+各操作例は初期化が正常に完了していることを前提としています。
+
+## Technical Documentation / 技術資料
+
+- [API Reference (Japanese)](docs/API_ja.md)
+- [Hardware Specification (Japanese)](docs/Hardware_ja.md)
+- [Validation and Test Results (Japanese)](docs/Validation_ja.md)
 
 ### Examples
 
