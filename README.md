@@ -19,7 +19,7 @@ This is an independent project, not an official Yamaha library.
 ## Hardware overview / 実機構成
 
 <p align="center">
-  <img src="images/hardware.jpg" width="650" alt="YMZ285-D hardware">
+  <img src="images/hardware.JPG" width="650" alt="YMZ285-D hardware">
 </p>
 
 Experimental setup using Arduino Nano R4 and Yamaha YMZ285-D.
